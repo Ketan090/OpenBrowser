@@ -1,0 +1,61 @@
+# Openbrowser built-in tracker blocklist.
+# One host per line. A request is blocked when its host equals an entry or is a
+# subdomain of one. This is intentionally a small, hand-audited list of well
+# known advertising and analytics endpoints rather than a huge general filter;
+# it keeps memory use low and avoids breaking ordinary sites.
+doubleclick.net
+google-analytics.com
+googletagmanager.com
+googlesyndication.com
+googleadservices.com
+adservice.google.com
+pagead2.googlesyndication.com
+2mdn.net
+scorecardresearch.com
+quantserve.com
+criteo.com
+criteo.net
+taboola.com
+outbrain.com
+adnxs.com
+rubiconproject.com
+pubmatic.com
+openx.net
+casalemedia.com
+adsrvr.org
+amazon-adsystem.com
+moatads.com
+serving-sys.com
+adform.net
+smartadserver.com
+yieldmo.com
+teads.tv
+spotxchange.com
+adcolony.com
+applovin.com
+unityads.unity3d.com
+inmobi.com
+chartboost.com
+vungle.com
+mopub.com
+hotjar.com
+mixpanel.com
+segment.io
+segment.com
+amplitude.com
+fullstory.com
+mouseflow.com
+luckyorange.com
+clarity.ms
+bat.bing.com
+connect.facebook.net
+analytics.twitter.com
+static.ads-twitter.com
+ads.linkedin.com
+snap.licdn.com
+px.ads.linkedin.com
+ct.pinterest.com
+analytics.tiktok.com
+business-api.tiktok.com
+ads.yahoo.com
+analytics.yahoo.com

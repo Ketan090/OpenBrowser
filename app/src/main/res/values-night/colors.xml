@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark themes: used by midnight, aurora and amoled. -->
+<resources>
+    <color name="ob_bg">#060A1B</color>
+    <color name="ob_bg_deep">#04060F</color>
+    <color name="ob_surface">#121831</color>
+    <color name="ob_surface_high">#1A2140</color>
+    <color name="ob_primary">#7C5CFF</color>
+    <color name="ob_primary_blue">#3B82F6</color>
+    <color name="ob_accent">#A78BFA</color>
+    <color name="ob_text">#F5F7FF</color>
+    <color name="ob_text_muted">#9AA3C0</color>
+    <color name="ob_text_dim">#6B7492</color>
+    <color name="ob_stroke">#252E4F</color>
+    <color name="ob_error">#FF6B81</color>
+    <color name="ob_success">#4ADE80</color>
+    <color name="ob_warning">#FBBF24</color>
+    <color name="ob_scrim">#E604060F</color>
+    <color name="ob_transparent">#00000000</color>
+    <color name="ob_toolbar">#F20A0F22</color>
+    <color name="ob_key">#1B2340</color>
+
+    <color name="ob_chip_bg">#141A33</color>
+    <color name="ob_chip_stroke">#252E4F</color>
+    <color name="ob_dialog_bg">#121831</color>
+    <color name="ob_dialog_stroke">#252E4F</color>
+    <color name="ob_input_bg">#1A2140</color>
+    <color name="ob_input_stroke">#2A3457</color>
+    <color name="ob_panel_bg">#0E1428</color>
+    <color name="ob_panel_stroke">#252E4F</color>
+    <color name="ob_key_bg">#1B2340</color>
+    <color name="ob_key_soft">#1A2140</color>
+    <color name="ob_key_stroke">#2A3457</color>
+    <color name="ob_search_bg">#0E1428</color>
+    <color name="ob_search_stroke">#252E4F</color>
+</resources>

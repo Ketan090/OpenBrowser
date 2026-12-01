@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Light theme (default). Dark values live in values-night/colors.xml. -->
+<resources>
+    <color name="ob_bg">#F6F7FC</color>
+    <color name="ob_bg_deep">#ECEEF8</color>
+    <color name="ob_surface">#FFFFFF</color>
+    <color name="ob_surface_high">#F1F3FA</color>
+    <color name="ob_primary">#7C5CFF</color>
+    <color name="ob_primary_blue">#3B82F6</color>
+    <color name="ob_accent">#6D4AFF</color>
+    <color name="ob_text">#15182B</color>
+    <color name="ob_text_muted">#5A6178</color>
+    <color name="ob_text_dim">#8B91A6</color>
+    <color name="ob_stroke">#E2E6F1</color>
+    <color name="ob_error">#D63B57</color>
+    <color name="ob_success">#129A4A</color>
+    <color name="ob_warning">#C2760A</color>
+    <color name="ob_scrim">#66000000</color>
+    <color name="ob_transparent">#00000000</color>
+    <color name="ob_toolbar">#F7FFFFFF</color>
+    <color name="ob_key">#FFFFFF</color>
+
+    <color name="ob_chip_bg">#F2F4FB</color>
+    <color name="ob_chip_stroke">#E2E6F1</color>
+    <color name="ob_dialog_bg">#FFFFFF</color>
+    <color name="ob_dialog_stroke">#E2E6F1</color>
+    <color name="ob_input_bg">#F7F8FD</color>
+    <color name="ob_input_stroke">#DDE2F0</color>
+    <color name="ob_panel_bg">#FFFFFF</color>
+    <color name="ob_panel_stroke">#E2E6F1</color>
+    <color name="ob_key_bg">#FFFFFF</color>
+    <color name="ob_key_soft">#F0F2FA</color>
+    <color name="ob_key_stroke">#DDE2F0</color>
+    <color name="ob_search_bg">#FFFFFF</color>
+    <color name="ob_search_stroke">#E2E6F1</color>
+</resources>

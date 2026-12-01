@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<tv.openbrowser.ui.FocusCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="218dp"
+    android:layout_height="112dp"
+    android:layout_margin="5dp"
+    android:contentDescription="@string/recently_visited">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="14dp">
+
+        <tv.openbrowser.ui.FaviconView
+            android:id="@+id/recent_icon"
+            android:layout_width="42dp"
+            android:layout_height="42dp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/recent_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/ob_text"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/recent_host"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/ob_text_muted"
+                android:textSize="10sp" />
+
+            <TextView
+                android:id="@+id/recent_time"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:singleLine="true"
+                android:textColor="@color/ob_text_dim"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+</tv.openbrowser.ui.FocusCardView>

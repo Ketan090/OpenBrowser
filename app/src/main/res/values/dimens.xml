@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="screen_pad">28dp</dimen>
+    <dimen name="sidebar_width">228dp</dimen>
+    <dimen name="card_radius">18dp</dimen>
+    <dimen name="search_height">72dp</dimen>
+    <dimen name="shortcut_width">196dp</dimen>
+    <dimen name="shortcut_height">124dp</dimen>
+    <dimen name="toolbar_height">56dp</dimen>
+</resources>

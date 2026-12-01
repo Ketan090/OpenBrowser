@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<tv.openbrowser.ui.FocusCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="106dp"
+    android:layout_height="104dp"
+    android:layout_margin="4dp"
+    android:contentDescription="@string/favourites">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <tv.openbrowser.ui.FaviconView
+            android:id="@+id/shortcut_icon"
+            android:layout_width="38dp"
+            android:layout_height="38dp" />
+
+        <Space
+            android:layout_width="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/shortcut_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="@color/ob_text"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/shortcut_host"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:textColor="@color/ob_text_muted"
+            android:textSize="10sp" />
+    </LinearLayout>
+</tv.openbrowser.ui.FocusCardView>
