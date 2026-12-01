@@ -595,11 +595,19 @@ class SettingsActivity : BaseActivity() {
         } catch (e: Exception) {
             null
         }
+        // Sites built in 2024+ use :has(), container queries and CSS nesting,
+        // which the engine gained in Chrome 105-112. Below that, the newest
+        // sites degrade, so tell the user how to fix it instead of guessing.
+        val major = engine?.substringBefore('.')?.toIntOrNull() ?: 0
         val body = buildString {
             append(getString(R.string.about_body, BuildConfig.VERSION_NAME))
             if (!engine.isNullOrBlank()) {
                 append("\n\n")
                 append(getString(R.string.about_engine, engine))
+                if (major in 1 until 120) {
+                    append(" ")
+                    append(getString(R.string.about_engine_old))
+                }
             }
             append("\n\n")
             append(getString(R.string.about_drm))

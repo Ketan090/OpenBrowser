@@ -6,10 +6,12 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import tv.openbrowser.OpenBrowserApp
 import tv.openbrowser.R
@@ -55,14 +57,51 @@ object Dialogs {
     }
 
     fun message(context: Context, title: String?, message: String): AlertDialog {
+        val body = scrollingBody(context, message)
         val dialog = AlertDialog.Builder(context, R.style.Theme_OpenBrowser_Dialog)
             .setTitle(title)
-            .setMessage(message)
+            .setView(body)
             .setPositiveButton(R.string.ok, null)
             .create()
         dialog.show()
         dialog.window?.setLayout(context.dp(520), ViewGroup.LayoutParams.WRAP_CONTENT)
+        // A long body (About, licence notes) must not be cut off on a TV.
+        // Keep the focus in the text so the remote scrolls it; DPAD_DOWN at
+        // the end falls through to the OK button.
+        body.setOnKeyListener { _, keyCode, event ->
+            if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+            val direction = when (keyCode) {
+                KeyEvent.KEYCODE_DPAD_DOWN -> 1
+                KeyEvent.KEYCODE_DPAD_UP -> -1
+                else -> return@setOnKeyListener false
+            }
+            if (body.canScrollVertically(direction)) {
+                body.scrollBy(0, direction * context.dp(72))
+                true
+            } else {
+                false
+            }
+        }
+        body.setOnClickListener { dialog.dismiss() }
+        body.post { body.requestFocus() }
         return dialog
+    }
+
+    private fun scrollingBody(context: Context, message: String): ScrollView {
+        val palette: Palette = OpenBrowserApp.palette
+        val cap = context.resources.displayMetrics.heightPixels * 55 / 100
+        return MaxHeightScrollView(context, cap).apply {
+            isFocusable = true
+            isFocusableInTouchMode = true
+            clipToPadding = false
+            setPadding(context.dp(24), context.dp(14), context.dp(24), context.dp(10))
+            addView(TextView(context).apply {
+                text = message
+                textSize = 15f
+                setTextColor(palette.text)
+                setLineSpacing(context.dp(2).toFloat(), 1f)
+            })
+        }
     }
 
     /**
@@ -184,6 +223,22 @@ object Dialogs {
     }
 
     private fun dpf(value: Float, density: Float) = value * density
+}
+
+/**
+ * A ScrollView that wraps its content but never grows past [maxHeightPx], so a
+ * long dialog body scrolls instead of running off the bottom of the screen.
+ */
+private class MaxHeightScrollView(
+    context: Context,
+    private val maxHeightPx: Int
+) : ScrollView(context) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        super.onMeasure(
+            widthMeasureSpec,
+            MeasureSpec.makeMeasureSpec(maxHeightPx, MeasureSpec.AT_MOST)
+        )
+    }
 }
 
 fun Activity.toast(message: String) {

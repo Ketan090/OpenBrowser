@@ -13,3 +13,4 @@ keystore.properties
 *.keystore
 /releases/*.apk
 !/releases/.gitkeep
+/Openbrowser-*.apk

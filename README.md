@@ -134,8 +134,9 @@ app/build/outputs/apk/debug/app-debug.apk
 app/build/outputs/apk/release/app-release.apk
 ```
 
-A signed, tested build is also checked in at
-`releases/Openbrowser-1.0.0-release.apk`.
+A signed, tested build is checked in at `releases/Openbrowser-1.0.0-release.apk`.
+The same APK is copied to the repository root as
+`Openbrowser-1.0.0-release.apk` for quick sideloading.
 
 ### Signing
 
@@ -185,9 +186,10 @@ development.
 - **The web engine is the system WebView.** Openbrowser uses Android System
   WebView (the updatable Chromium component), not its own engine. It strips the
   `wv` user-agent token so sites see a normal Chrome client, and Settings ›
-  About shows the exact engine version. Update *Android System WebView* from
-  the Play Store on the TV to get the newest web platform; without that update
-  very new sites can still refuse to run.
+  About shows the exact engine version and warns when it is older than
+  Chrome 120. Update *Android System WebView* from the Play Store on the TV to
+  get the newest web platform; without that update very new sites can still
+  refuse to run.
 - **Safe Browsing** is the WebView engine's built-in feature where available.
   Openbrowser does not ship its own malware database.
 - **No extensions, no sync, no accounts.**
@@ -240,7 +242,7 @@ these numbers are not TV numbers.
 | Metric | Result |
 | --- | --- |
 | Debug APK size | 2.55 MB |
-| Release APK size | 420 KB (429,894 bytes) |
+| Release APK size | 421 KB (431,344 bytes) |
 | Cold start, home screen | 1.27 s median (1.22–1.38 s) |
 | Home screen memory (PSS) | 28.3 MB |
 | Browser with one page (PSS) | 70.9 MB |

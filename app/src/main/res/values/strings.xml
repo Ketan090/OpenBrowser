@@ -170,6 +170,7 @@
     <string name="setting_source">Source code</string>
     <string name="about_body">Openbrowser is a lightweight, open-source web browser built for Android TV and Google TV.\n\nVersion %1$s\n\nMade by Ketan Kishor Mahajan.\n\nLicensed under the GNU General Public License v3.0. No accounts, no telemetry, no subscriptions.</string>
     <string name="about_engine">WebView engine %1$s. Update Android System WebView from the Play Store to get the newest web platform.</string>
+    <string name="about_engine_old">This engine is older than Chrome 120, so the newest sites can lose features or refuse to run. Open the Play Store on this TV, search for \'Android System WebView\' and \'Google Play services\', install their updates, then reopen Openbrowser.</string>
     <string name="about_drm">Netflix, Prime Video, Disney+ and similar DRM services block every embedded browser, because Android WebView cannot play protected video. Use the TV\'s own app for those; every regular website opens here.</string>
     <string name="open_in_app">Open in another app</string>
     <string name="theme_light">Light</string>
