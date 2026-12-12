@@ -56,6 +56,7 @@ class HomeActivity : BaseActivity() {
 
     private lateinit var background: GradientBackgroundView
     private lateinit var sidebar: SidebarView
+    private lateinit var menuButton: FocusCardView
     private lateinit var searchCard: FocusCardView
     private lateinit var searchText: TextView
     private lateinit var voiceButton: FocusCardView
@@ -129,6 +130,7 @@ class HomeActivity : BaseActivity() {
 
         searchCard.setOnClickListener { openSearchKeyboard() }
         voiceButton.setOnClickListener { startVoiceSearch() }
+        menuButton.setOnClickListener { toggleSidebar() }
         findViewById<FocusCardView>(R.id.header_settings).setOnClickListener {
             SettingsActivity.start(this)
         }
@@ -143,6 +145,7 @@ class HomeActivity : BaseActivity() {
     private fun bindViews() {
         background = findViewById(R.id.background)
         sidebar = findViewById(R.id.sidebar)
+        menuButton = findViewById(R.id.menu_button)
         searchCard = findViewById(R.id.search_card)
         searchText = findViewById(R.id.search_text)
         voiceButton = findViewById(R.id.voice_button)
@@ -161,6 +164,7 @@ class HomeActivity : BaseActivity() {
         sidebar.applyPalette(palette)
         searchCard.applyPalette(palette)
         voiceButton.applyPalette(palette)
+        menuButton.applyPalette(palette)
         findViewById<FocusCardView>(R.id.header_settings).applyPalette(palette)
     }
 
@@ -248,6 +252,7 @@ class HomeActivity : BaseActivity() {
     }
 
     private fun onSidebarSelected(section: NavSection) {
+        hideSidebar(focusMenu = false)
         when (section) {
             NavSection.HOME -> searchCard.requestFocus()
             NavSection.BOOKMARKS -> LibraryActivity.start(this, LibraryActivity.SECTION_BOOKMARKS)
@@ -255,6 +260,29 @@ class HomeActivity : BaseActivity() {
             NavSection.DOWNLOADS -> LibraryActivity.start(this, LibraryActivity.SECTION_DOWNLOADS)
             NavSection.INCOGNITO -> BrowserActivity.start(this, null, incognito = true)
             NavSection.SETTINGS -> SettingsActivity.start(this)
+        }
+    }
+
+    private fun toggleSidebar() {
+        if (sidebar.visibility == android.view.View.VISIBLE) {
+            hideSidebar(focusMenu = true)
+        } else {
+            sidebar.visibility = android.view.View.VISIBLE
+            sidebar.post { sidebar.focusSelected() }
+        }
+    }
+
+    private fun hideSidebar(focusMenu: Boolean) {
+        sidebar.visibility = android.view.View.GONE
+        if (focusMenu) menuButton.requestFocus()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (sidebar.visibility == android.view.View.VISIBLE) {
+            hideSidebar(focusMenu = true)
+        } else {
+            super.onBackPressed()
         }
     }
 

@@ -20,7 +20,8 @@
         <tv.openbrowser.ui.SidebarView
             android:id="@+id/sidebar"
             android:layout_width="200dp"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -34,6 +35,22 @@
                 android:layout_height="50dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
+
+                <tv.openbrowser.ui.FocusCardView
+                    android:id="@+id/menu_button"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="10dp"
+                    android:contentDescription="@string/menu">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_menu"
+                        android:tint="@color/ob_text_muted" />
+                </tv.openbrowser.ui.FocusCardView>
 
                 <ImageView
                     android:layout_width="34dp"

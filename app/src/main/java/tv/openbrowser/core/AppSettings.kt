@@ -63,9 +63,15 @@ object AppSettings {
         get() = p().getBoolean("voice_search", true)
         set(value) = p().edit { putBoolean("voice_search", value) }
 
-    var builtInKeyboard: Boolean
-        get() = p().getBoolean("builtin_keyboard", true)
-        set(value) = p().edit { putBoolean("builtin_keyboard", value) }
+    /** Hide the browser's own toolbar and the system bars for a full-page view. */
+    var fullscreen: Boolean
+        get() = p().getBoolean("fullscreen", false)
+        set(value) = p().edit { putBoolean("fullscreen", value) }
+
+    /** Hide sticky site headers/nav bars until the pointer reaches the top. */
+    var hideSiteHeaders: Boolean
+        get() = p().getBoolean("hide_site_headers", false)
+        set(value) = p().edit { putBoolean("hide_site_headers", value) }
 
     var shortcutsSeeded: Boolean
         get() = p().getBoolean("shortcuts_seeded", false)

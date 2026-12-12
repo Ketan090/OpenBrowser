@@ -162,11 +162,19 @@ class SettingsActivity : BaseActivity() {
             tag = TAG_VOICE
         ) { AppSettings.voiceSearch = it }
 
+        addSection(R.string.settings_display)
+
         addToggle(
-            title = getString(R.string.setting_tv_keyboard),
-            checked = AppSettings.builtInKeyboard,
-            tag = TAG_KEYBOARD
-        ) { AppSettings.builtInKeyboard = it }
+            title = getString(R.string.setting_fullscreen),
+            checked = AppSettings.fullscreen,
+            tag = TAG_FULLSCREEN
+        ) { AppSettings.fullscreen = it }
+
+        addToggle(
+            title = getString(R.string.setting_hide_headers),
+            checked = AppSettings.hideSiteHeaders,
+            tag = TAG_HIDE_HEADERS
+        ) { AppSettings.hideSiteHeaders = it }
 
         addSection(R.string.settings_privacy)
 
@@ -420,7 +428,8 @@ class SettingsActivity : BaseActivity() {
         setValue(TAG_ZOOM, getString(R.string.zoom_value, AppSettings.defaultZoom))
         syncToggle(TAG_DESKTOP, AppSettings.desktopByDefault)
         syncToggle(TAG_VOICE, AppSettings.voiceSearch)
-        syncToggle(TAG_KEYBOARD, AppSettings.builtInKeyboard)
+        syncToggle(TAG_FULLSCREEN, AppSettings.fullscreen)
+        syncToggle(TAG_HIDE_HEADERS, AppSettings.hideSiteHeaders)
         syncToggle(TAG_TRACKERS, AppSettings.blockTrackers)
         syncToggle(TAG_HTTPS, AppSettings.httpsFirst)
         syncToggle(TAG_POPUPS, AppSettings.blockPopups)
@@ -626,7 +635,8 @@ class SettingsActivity : BaseActivity() {
         private const val TAG_DESKTOP = "row_desktop"
         private const val TAG_ZOOM = "row_zoom"
         private const val TAG_VOICE = "row_voice"
-        private const val TAG_KEYBOARD = "row_keyboard"
+        private const val TAG_FULLSCREEN = "row_fullscreen"
+        private const val TAG_HIDE_HEADERS = "row_hide_headers"
         private const val TAG_TRACKERS = "row_trackers"
         private const val TAG_HTTPS = "row_https"
         private const val TAG_POPUPS = "row_popups"

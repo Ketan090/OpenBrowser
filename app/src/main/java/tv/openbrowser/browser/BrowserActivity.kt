@@ -20,8 +20,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
+import android.os.SystemClock
 import android.view.Gravity
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -45,6 +48,9 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -145,6 +151,23 @@ class BrowserActivity : BaseActivity() {
     private var centerDownAt = 0L
     private var centerLongFired = false
 
+    private var pointerMode = false
+    private var pointerX = 0f
+    private var pointerY = 0f
+    private var headerPeek = false
+    private var chromeHidden = false
+    private var appliedHideHeaders = false
+    private lateinit var pointerView: ImageView
+
+    private val autoHideChrome = Runnable {
+        if (!chromeHidden && AppSettings.fullscreen) {
+            val focused = currentFocus
+            if (focused == null || !isInsideChrome(focused)) {
+                setChromeHidden(true)
+            }
+        }
+    }
+
     private val centerLongRunnable = Runnable {
         centerLongFired = true
         activeTab?.webView?.evaluateJavascript(
@@ -173,6 +196,21 @@ class BrowserActivity : BaseActivity() {
         bindViews()
         applyPalette()
         setupListeners()
+        setupPointer()
+        setChromeHidden(AppSettings.fullscreen)
+        appliedHideHeaders = AppSettings.hideSiteHeaders
+
+        window.decorView.setOnHoverListener { _, event ->
+            if (AppSettings.fullscreen && event.action == MotionEvent.ACTION_HOVER_MOVE) {
+                if (event.y < dp(56)) {
+                    if (chromeHidden) setChromeHidden(false)
+                    handler.removeCallbacks(autoHideChrome)
+                } else {
+                    scheduleChromeAutoHide()
+                }
+            }
+            false
+        }
 
         keyboard = KeyboardOverlay(this)
         keyboard.onSubmit = ::onKeyboardSubmit
@@ -366,6 +404,7 @@ class BrowserActivity : BaseActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
         )
+        attachPointer()
         wv.onResume()
         val pendingUrl = tab.url
         when {
@@ -632,6 +671,7 @@ class BrowserActivity : BaseActivity() {
                         FrameLayout.LayoutParams.MATCH_PARENT
                     )
                 )
+                attachPointer()
             }
             wv.loadUrl(url)
             wv.requestFocus()
@@ -911,6 +951,10 @@ class BrowserActivity : BaseActivity() {
                 }
             }
             injectNav(view)
+            view.evaluateJavascript(
+                "window.__obSetHideHeaders&&window.__obSetHideHeaders(${AppSettings.hideSiteHeaders})",
+                null
+            )
             if (tab === activeTab && overlay == null && !keyboard.isShowing) {
                 view.requestFocus()
             }
@@ -1399,6 +1443,18 @@ class BrowserActivity : BaseActivity() {
         }
         items.add(MenuItem(getString(R.string.page_info)) { showPageInfo() })
         items.add(MenuItem(getString(R.string.incognito_title)) { openIncognito() })
+        items.add(MenuItem(
+            if (chromeHidden) getString(R.string.exit_fullscreen_view)
+            else getString(R.string.fullscreen_view)
+        ) { toggleFullscreen() })
+        items.add(MenuItem(
+            if (pointerMode) getString(R.string.mouse_pointer_off)
+            else getString(R.string.mouse_pointer_on)
+        ) { togglePointer() })
+        items.add(MenuItem(
+            if (AppSettings.hideSiteHeaders) getString(R.string.show_site_header)
+            else getString(R.string.hide_site_header)
+        ) { toggleSiteHeaders() })
         items.add(MenuItem(getString(R.string.settings)) { SettingsActivity.start(this) })
         items.add(MenuItem(getString(R.string.exit_browser)) { finish() })
 
@@ -1430,10 +1486,19 @@ class BrowserActivity : BaseActivity() {
         })
 
         var firstFocus: View? = null
+        val rows = mutableListOf<View>()
         items.forEach { item ->
             val row = menuRow(item)
             column.addView(row)
+            rows.add(row)
             if (firstFocus == null && item.action != null) firstFocus = row
+        }
+        // Keep D-pad focus inside the menu. Without the wrap, Up from the first
+        // row jumps to the toolbar behind the scrim and the menu stops responding.
+        rows.forEach { it.id = View.generateViewId() }
+        if (rows.size > 1) {
+            rows.first().nextFocusUpId = rows.last().id
+            rows.last().nextFocusDownId = rows.first().id
         }
 
         if (blockedRequests.get() > 0) {
@@ -1669,6 +1734,7 @@ class BrowserActivity : BaseActivity() {
         overlayHost.removeAllViews()
         overlayHost.setVisible(false)
         activeTab?.webView?.requestFocus()
+        scheduleChromeAutoHide()
     }
 
     // ------------------------------------------------------------ page tools
@@ -1908,10 +1974,167 @@ class BrowserActivity : BaseActivity() {
         }
     }
 
+    // ------------------------------------------------- display and pointer
+
+    private fun setupPointer() {
+        pointerView = ImageView(this).apply {
+            setImageResource(R.drawable.ic_pointer)
+            contentDescription = getString(R.string.mouse_pointer_on)
+            visibility = View.GONE
+            elevation = dpf(24f)
+        }
+    }
+
+    /** Keeps the cursor above the page; tabs clear the container when they change. */
+    private fun attachPointer() {
+        val p = pointerView ?: return
+        if (p.parent !== webContainer) {
+            webContainer.addView(p, FrameLayout.LayoutParams(dp(26), dp(34)))
+        }
+        p.bringToFront()
+        p.visibility = if (pointerMode) View.VISIBLE else View.GONE
+        p.translationX = pointerX
+        p.translationY = pointerY
+    }
+
+    private fun togglePointer() {
+        pointerMode = !pointerMode
+        if (pointerMode) {
+            webContainer.post {
+                attachPointer()
+                if (pointerX <= 0f && pointerY <= 0f) {
+                    pointerX = ((webContainer.width - pointerView.width) / 2).coerceAtLeast(0).toFloat()
+                    pointerY = ((webContainer.height - pointerView.height) / 2).coerceAtLeast(0).toFloat()
+                }
+                applyPointerPosition()
+            }
+            toast(getString(R.string.pointer_hint))
+        } else {
+            pointerView.visibility = View.GONE
+            if (headerPeek) headerPeek(false)
+            activeTab?.webView?.requestFocus()
+        }
+    }
+
+    private fun movePointer(dx: Float, dy: Float) {
+        val maxX = (webContainer.width - pointerView.width).coerceAtLeast(0).toFloat()
+        val maxY = (webContainer.height - pointerView.height).coerceAtLeast(0).toFloat()
+        pointerX = (pointerX + dx).coerceIn(0f, maxX)
+        pointerY = (pointerY + dy).coerceIn(0f, maxY)
+        applyPointerPosition()
+        dispatchPointerHover()
+        if (AppSettings.fullscreen) {
+            if (pointerY <= dp(12).toFloat()) {
+                handler.removeCallbacks(autoHideChrome)
+                if (chromeHidden) setChromeHidden(false)
+            } else if (!chromeHidden) {
+                scheduleChromeAutoHide()
+            }
+        }
+        if (AppSettings.hideSiteHeaders) headerPeek(pointerY < dp(72))
+    }
+
+    private fun applyPointerPosition() {
+        pointerView.translationX = pointerX
+        pointerView.translationY = pointerY
+    }
+
+    private fun dispatchPointerHover() {
+        val wv = activeTab?.webView ?: return
+        val now = SystemClock.uptimeMillis()
+        try {
+            val event = MotionEvent.obtain(
+                now, now, MotionEvent.ACTION_HOVER_MOVE,
+                pointerX + pointerView.width * 0.3f,
+                pointerY + pointerView.height * 0.1f,
+                0
+            )
+            event.source = InputDevice.SOURCE_MOUSE
+            wv.dispatchGenericMotionEvent(event)
+            event.recycle()
+        } catch (ignored: Exception) {
+        }
+    }
+
+    private fun clickPointer() {
+        val wv = activeTab?.webView ?: return
+        val x = pointerX + pointerView.width * 0.3f
+        val y = pointerY + pointerView.height * 0.1f
+        val now = SystemClock.uptimeMillis()
+        try {
+            val down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0)
+            val up = MotionEvent.obtain(now, now + 60, MotionEvent.ACTION_UP, x, y, 0)
+            wv.dispatchTouchEvent(down)
+            wv.dispatchTouchEvent(up)
+            down.recycle()
+            up.recycle()
+        } catch (ignored: Exception) {
+        }
+    }
+
+    private fun headerPeek(show: Boolean) {
+        if (show == headerPeek) return
+        headerPeek = show
+        activeTab?.webView?.evaluateJavascript(
+            "window.__obPeekHeaders&&window.__obPeekHeaders($show)",
+            null
+        )
+    }
+
+    private fun toggleFullscreen() {
+        setChromeHidden(!chromeHidden)
+        AppSettings.fullscreen = chromeHidden
+        if (!chromeHidden) {
+            addressCard.requestFocus()
+            scheduleChromeAutoHide()
+        }
+    }
+
+    private fun setChromeHidden(hidden: Boolean, focusPage: Boolean = false) {
+        chromeHidden = hidden
+        chromeRoot.setVisible(!hidden)
+        // The browser stays immersive for the whole session; full screen only
+        // controls the browser header. Showing the bars again after hiding them
+        // makes the system lay the window out edge to edge, which overlaps chrome.
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+        if (focusPage) activeTab?.webView?.requestFocus()
+    }
+
+    private fun scheduleChromeAutoHide() {
+        handler.removeCallbacks(autoHideChrome)
+        if (AppSettings.fullscreen && !chromeHidden && overlay == null) {
+            handler.postDelayed(autoHideChrome, 4000L)
+        }
+    }
+
+    private fun toggleSiteHeaders() {
+        AppSettings.hideSiteHeaders = !AppSettings.hideSiteHeaders
+        appliedHideHeaders = AppSettings.hideSiteHeaders
+        applySiteHeaders()
+    }
+
+    private fun applySiteHeaders() {
+        val on = AppSettings.hideSiteHeaders
+        tabs.forEach { tab ->
+            tab.webView?.evaluateJavascript(
+                "window.__obSetHideHeaders&&window.__obSetHideHeaders($on)",
+                null
+            )
+        }
+        if (!on) headerPeek = false
+    }
+
     // --------------------------------------------------------- page bridge
 
     fun onPageReachedTop(tabId: Long) {
         if (activeTab?.id != tabId || overlay != null || videoFullscreen) return
+        if (chromeHidden) {
+            setChromeHidden(false)
+            scheduleChromeAutoHide()
+        }
         addressCard.requestFocus()
     }
 
@@ -1957,6 +2180,13 @@ class BrowserActivity : BaseActivity() {
             intent.removeExtra(EXTRA_URL)
             recreate()
             return
+        }
+        if (AppSettings.fullscreen != chromeHidden) {
+            setChromeHidden(AppSettings.fullscreen)
+        }
+        if (AppSettings.hideSiteHeaders != appliedHideHeaders) {
+            appliedHideHeaders = AppSettings.hideSiteHeaders
+            applySiteHeaders()
         }
         activeTab?.webView?.onResume()
         updateChrome()
@@ -2042,6 +2272,10 @@ class BrowserActivity : BaseActivity() {
             keyboard.hide()
             return
         }
+        if (pointerMode) {
+            togglePointer()
+            return
+        }
         val wv = activeTab?.webView
         if (wv != null && wv.canGoBack()) {
             wv.goBack()
@@ -2057,6 +2291,7 @@ class BrowserActivity : BaseActivity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_MENU) {
             if (videoFullscreen) return true
+            if (chromeHidden) setChromeHidden(false)
             if (overlay != null) hideOverlay() else showMenu()
             return true
         }
@@ -2064,6 +2299,27 @@ class BrowserActivity : BaseActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (pointerMode && overlay == null && !videoFullscreen && !keyboard.isShowing) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                // Small taps for precision, faster movement while the key repeats.
+                val step = dp(18 + event.repeatCount.coerceAtMost(12) * 6).toFloat()
+                when (event.keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> { movePointer(-step, 0f); return true }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> { movePointer(step, 0f); return true }
+                    KeyEvent.KEYCODE_DPAD_UP -> { movePointer(0f, -step); return true }
+                    KeyEvent.KEYCODE_DPAD_DOWN -> { movePointer(0f, step); return true }
+                    KeyEvent.KEYCODE_DPAD_CENTER,
+                    KeyEvent.KEYCODE_ENTER,
+                    KeyEvent.KEYCODE_NUMPAD_ENTER -> { clickPointer(); return true }
+                }
+            } else if (event.action == KeyEvent.ACTION_UP) {
+                when (event.keyCode) {
+                    KeyEvent.KEYCODE_DPAD_CENTER,
+                    KeyEvent.KEYCODE_ENTER,
+                    KeyEvent.KEYCODE_NUMPAD_ENTER -> return true
+                }
+            }
+        }
         val wv = activeTab?.webView
         if (wv != null && overlay == null && !videoFullscreen && !keyboard.isShowing && wv.hasFocus()) {
             when (event.keyCode) {

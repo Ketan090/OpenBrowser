@@ -381,5 +381,77 @@
         }
     }, true);
 
+    // ---- hide sticky site headers, reveal near the top edge (Zen-style) ----
+    var headerStyle = null;
+
+    function ensureHeaderStyle() {
+        if (!document.head) return;
+        if (headerStyle && headerStyle.parentNode === document.head) return;
+        headerStyle = document.createElement('style');
+        headerStyle.id = '__ob_header_style';
+        headerStyle.textContent =
+            'html.ob-hide-headers .ob-topbar{transform:translateY(-115%)!important;' +
+            'opacity:0!important;pointer-events:none!important;' +
+            'transition:transform .18s ease,opacity .18s ease!important}' +
+            'html.ob-hide-headers.ob-header-peek .ob-topbar{transform:none!important;' +
+            'opacity:1!important;pointer-events:auto!important}';
+        document.head.appendChild(headerStyle);
+    }
+
+    function scanHeaders() {
+        var vw = window.innerWidth || 1;
+        var vh = window.innerHeight || 1;
+        var nodes = document.querySelectorAll(
+            'header,nav,[role="banner"],[class*="header" i],[id*="header" i],' +
+            '[class*="navbar" i],[id*="navbar" i],[class*="topbar" i],[id*="topbar" i]'
+        );
+        for (var i = 0; i < nodes.length; i++) {
+            var el = nodes[i];
+            if (el === document.body || el === document.documentElement) continue;
+            var rect = el.getBoundingClientRect();
+            if (rect.height === 0 || rect.width < vw * 0.4) continue;
+            if (rect.height > vh * 0.3) continue;
+            var cs = window.getComputedStyle(el);
+            if (cs.position !== 'fixed' && cs.position !== 'sticky') continue;
+            if (rect.top > 12) continue;
+            el.classList.add('ob-topbar');
+        }
+    }
+
+    window.__obSetHideHeaders = function (on) {
+        ensureHeaderStyle();
+        document.documentElement.classList[on ? 'add' : 'remove']('ob-hide-headers');
+        if (on) {
+            scanHeaders();
+            setTimeout(scanHeaders, 800);
+            setTimeout(scanHeaders, 2000);
+        }
+    };
+
+    window.__obPeekHeaders = function (show) {
+        document.documentElement.classList[show ? 'add' : 'remove']('ob-header-peek');
+    };
+
+    window.addEventListener('mousemove', function (e) {
+        if (!document.documentElement.classList.contains('ob-hide-headers')) return;
+        if (e.clientY < 48) {
+            document.documentElement.classList.add('ob-header-peek');
+        } else if (e.clientY > 130) {
+            document.documentElement.classList.remove('ob-header-peek');
+        }
+    }, { passive: true });
+
+    // D-pad users scroll instead of moving a pointer, so bring the site header
+    // back whenever the page reaches the top and tuck it away on the way down.
+    window.addEventListener('scroll', function () {
+        if (!document.documentElement.classList.contains('ob-hide-headers')) return;
+        var y = window.scrollY || document.documentElement.scrollTop || 0;
+        if (y <= 8) {
+            document.documentElement.classList.add('ob-header-peek');
+        } else if (y > 96) {
+            document.documentElement.classList.remove('ob-header-peek');
+        }
+    }, { passive: true });
+
     installStyle();
 })();

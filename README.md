@@ -5,8 +5,9 @@ A lightweight, open-source web browser for Android TV and Google TV, built for
 SQLite and DownloadManager — no Electron, no bundled Chromium, no telemetry.
 
 **Author:** Ketan Kishor Mahajan
-**Version:** 1.0.0
+**Version:** 1.1.0
 **License:** GPL-3.0-or-later
+**Repository:** https://github.com/Ketan090/OpenBrowser
 
 ---
 
@@ -15,7 +16,7 @@ SQLite and DownloadManager — no Electron, no bundled Chromium, no telemetry.
 Most TV browsers are either phone browsers stretched onto a television or
 locked-down portals. Openbrowser is a real browser with a TV-first interface:
 large focus targets, spatial D-pad navigation inside web pages, a built-in
-remote keyboard, and a memory policy designed for 2 GB TV boxes.
+device keyboard, and a memory policy designed for 2 GB TV boxes.
 
 Target devices include low-cost Android TV platforms such as the Realtek
 RTD2875 (2 GB RAM, 4× Cortex-A55) and RTD2851 (2 GB RAM, Mali-G31 MP2), as well
@@ -24,16 +25,16 @@ WebView on low-RAM devices.
 
 ## Screenshots
 
-All captures are from the signed 1.0.0 release build, driven only with a
-remote (D-pad, OK, Back, Menu).
+All captures are from the signed release build, driven only with a remote
+(D-pad, OK, Back, Menu).
 
 | Home, light | Browser | Start page |
 | --- | --- | --- |
 | ![Home](docs/screenshots/home-light.png) | ![Browser](docs/screenshots/browser-google.png) | ![Start page](docs/screenshots/start-page.png) |
 
-| Menu | Settings, light | Settings, dark | Remote keyboard |
-| --- | --- | --- | --- |
-| ![Menu](docs/screenshots/menu-light.png) | ![Settings light](docs/screenshots/settings-light.png) | ![Settings dark](docs/screenshots/settings-dark.png) | ![Keyboard](docs/screenshots/keyboard-light.png) |
+| Menu | Settings, Display | Mouse pointer |
+| --- | --- | --- |
+| ![Menu](docs/screenshots/menu-light.png) | ![Settings light](docs/screenshots/settings-light.png) | ![Pointer](docs/screenshots/pointer.png) |
 
 ## Features
 
@@ -43,7 +44,7 @@ remote (D-pad, OK, Back, Menu).
 - Favourites with add, remove and reorder; seeded with YouTube, Google,
   Netflix, Disney+, Amazon and an Add Site tile.
 - Recent pages and a sidebar for Home, Bookmarks, History, Downloads,
-  Incognito and Settings.
+  Incognito and Settings, hidden behind a hamburger button until opened.
 
 ### Browsing
 - Real WebView browsing with URL and search resolution, HTTPS-first for
@@ -57,6 +58,11 @@ remote (D-pad, OK, Back, Menu).
 - Popup handling with a block-by-default policy for non-user-initiated popups.
 - Site permission prompts for camera, microphone and location; file chooser
   support for uploads.
+- Full screen: hides the browser header and system bars; the header returns
+  when the page reaches the top or the pointer moves to the top edge.
+- Hide website headers: detects fixed and sticky site navigation and slides it
+  out of the way, revealing it again near the top edge.
+- Mouse pointer: a remote-driven cursor. D-pad moves it, OK clicks, Back exits.
 
 ### Video
 - HTML5 fullscreen video through `onShowCustomView`.
@@ -85,8 +91,9 @@ remote (D-pad, OK, Back, Menu).
 ### Settings
 - Search engine (Google, DuckDuckGo, Bing, Brave, Startpage), homepage, theme
   (Midnight, Aurora, AMOLED), desktop mode, default zoom.
-- Tracker blocking, HTTPS-first, popup blocking, history saving, voice search,
-  built-in keyboard.
+- Display: full screen and website header hiding.
+- Tracker blocking, HTTPS-first, popup blocking, history saving, voice search.
+- Text fields open the TV's own keyboard app; Openbrowser does not draw one.
 - Clear browsing data, downloads, about, licenses and source link.
 
 ## Remote control map
@@ -99,9 +106,13 @@ remote (D-pad, OK, Back, Menu).
 | Browser toolbar | Down | Move focus into the page |
 | Page | D-pad | Spatial focus between links, buttons and fields |
 | Page, at top | Up | Return to the address bar |
-| Page | OK on a text field | Open the built-in keyboard |
+| Page | OK on a text field | Open the TV's keyboard app |
 | Page | Long-press OK on a link | Link options |
-| Browser | Menu | Open the browser menu |
+| Browser | Menu | Open the browser menu (also reveals the header in full screen) |
+| Mouse pointer | D-pad | Move the cursor |
+| Mouse pointer | OK / Enter | Click |
+| Mouse pointer | Back | Turn the pointer off |
+| Full screen | Pointer at the top edge | Reveal the browser header |
 | Video fullscreen | OK | Activate the focused control |
 | Video fullscreen | Left / Right | Move between rewind, play and forward |
 | Video fullscreen | Media play / pause | Toggle playback |
@@ -134,9 +145,9 @@ app/build/outputs/apk/debug/app-debug.apk
 app/build/outputs/apk/release/app-release.apk
 ```
 
-A signed, tested build is checked in at `releases/Openbrowser-1.0.0-release.apk`.
+A signed, tested build is checked in at `releases/Openbrowser-1.1.0-release.apk`.
 The same APK is copied to the repository root as
-`Openbrowser-1.0.0-release.apk` for quick sideloading.
+`Openbrowser-1.1.0-release.apk` for quick sideloading.
 
 ### Signing
 
@@ -242,7 +253,7 @@ these numbers are not TV numbers.
 | Metric | Result |
 | --- | --- |
 | Debug APK size | 2.55 MB |
-| Release APK size | 421 KB (431,344 bytes) |
+| Release APK size | 423 KB (433,066 bytes) |
 | Cold start, home screen | 1.27 s median (1.22–1.38 s) |
 | Home screen memory (PSS) | 28.3 MB |
 | Browser with one page (PSS) | 70.9 MB |
@@ -262,7 +273,8 @@ Method: `adb shell am start -W`, `adb shell dumpsys meminfo`, and
   video page and an intentionally unreachable host (error panel).
 - Release build checked with `apksigner verify`, installed as `tv.openbrowser`,
   and re-tested: home, real page load, tab strip, menu, theme Light → Midnight
-  → Light, and the remote keyboard.
+  → Light, the hamburger sidebar, the device keyboard, full screen with header
+  reveal, website header hiding and the mouse pointer.
 - Real TV testing is still required on the target Realtek boxes; report issues
   with the device model, WebView version and steps.
 

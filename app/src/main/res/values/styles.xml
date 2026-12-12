@@ -33,17 +33,6 @@
         <item name="android:backgroundDimAmount">0.72</item>
     </style>
 
-    <style name="Theme.OpenBrowser.Keyboard" parent="@android:style/Theme.Material.Dialog.NoActionBar">
-        <item name="android:windowIsFloating">false</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:windowFullscreen">true</item>
-        <item name="android:backgroundDimEnabled">true</item>
-        <item name="android:backgroundDimAmount">0.78</item>
-        <item name="android:windowSoftInputMode">stateAlwaysHidden</item>
-        <item name="android:colorAccent">@color/ob_primary</item>
-    </style>
-
     <style name="Text.Caption" parent="">
         <item name="android:textColor">@color/ob_text_muted</item>
         <item name="android:textSize">11sp</item>
