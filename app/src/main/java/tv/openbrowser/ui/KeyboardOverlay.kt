@@ -3,12 +3,18 @@ package tv.openbrowser.ui
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
 import android.text.InputType
+import android.view.Gravity
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
 import tv.openbrowser.OpenBrowserApp
 import tv.openbrowser.R
 
@@ -48,17 +54,84 @@ class KeyboardOverlay(private val activity: Activity) {
             setHintTextColor(palette.muted)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             imeOptions = EditorInfo.IME_ACTION_GO
+            setBackgroundResource(R.drawable.bg_input)
+            setPadding(activity.dp(16), 0, activity.dp(16), 0)
         }
 
+        // The stock dialog title and button bar are rebuilt here on purpose:
+        // once the system keyboard opens the dialog window is resized, and the
+        // framework chrome used to be clipped away (title and Cancel vanished,
+        // leaving a full-width white slab). Owning the content keeps everything
+        // inside the space the IME leaves.
+        fun actionButton(label: String, primary: Boolean, run: () -> Unit): FocusCardView {
+            val card = FocusCardView(activity).apply {
+                id = android.view.View.generateViewId()
+                cornerRadiusPx = activity.dpf(14f)
+                fillColor = if (primary) palette.accent else palette.surface
+                focusedFillColor = if (primary) palette.accent2 else palette.surfaceFocused
+                strokeColor = if (primary) Color.TRANSPARENT else palette.stroke
+                showBorder = !primary
+                animateScale = false
+                setOnClickListener { run() }
+            }
+            card.addView(TextView(activity).apply {
+                text = label
+                textSize = 16f
+                gravity = Gravity.CENTER
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(if (primary) Color.WHITE else palette.text)
+            }, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            ))
+            return card
+        }
+
+        val content = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(activity.dp(22), activity.dp(20), activity.dp(22), activity.dp(12))
+        }
+        content.addView(TextView(activity).apply {
+            text = title ?: activity.getString(R.string.keyboard_title)
+            textSize = 18f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(palette.text)
+            setPadding(activity.dp(2), 0, 0, activity.dp(12))
+        })
+        content.addView(edit, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, activity.dp(54)
+        ))
+
+        val actions = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, activity.dp(14), 0, 0)
+        }
+        actions.addView(
+            actionButton(activity.getString(R.string.cancel), false) { hide() },
+            LinearLayout.LayoutParams(0, activity.dp(50), 1f)
+        )
+        actions.addView(
+            actionButton(submitText ?: activity.getString(R.string.go), true) { submit() },
+            LinearLayout.LayoutParams(0, activity.dp(50), 1f).apply {
+                marginStart = activity.dp(10)
+            }
+        )
+        content.addView(actions)
+
+        // A single-line EditText keeps Down for itself, so link the field to the
+        // buttons explicitly; otherwise the D-pad cannot reach Go or Cancel.
+        edit.id = android.view.View.generateViewId()
+        val cancelButton = actions.getChildAt(0)
+        val goButton = actions.getChildAt(1)
+        edit.nextFocusDownId = goButton.id
+        goButton.nextFocusUpId = edit.id
+        cancelButton.nextFocusUpId = edit.id
+
         val dlg = AlertDialog.Builder(activity, R.style.Theme_OpenBrowser_Dialog)
-            .setTitle(title ?: activity.getString(R.string.keyboard_title))
-            .setView(edit)
-            .setPositiveButton(submitText ?: activity.getString(R.string.go), null)
-            .setNegativeButton(activity.getString(R.string.cancel), null)
+            .setView(content)
             .create()
 
         dlg.setOnShowListener {
-            dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { submit() }
             edit.requestFocus()
             edit.post {
                 val imm = activity.getSystemService(Context.INPUT_METHOD_SERVICE)

@@ -5,7 +5,7 @@ A lightweight, open-source web browser for Android TV and Google TV, built for
 SQLite and DownloadManager — no Electron, no bundled Chromium, no telemetry.
 
 **Author:** Ketan Kishor Mahajan
-**Version:** 1.1.0
+**Version:** 1.1.1
 **License:** GPL-3.0-or-later
 **Repository:** https://github.com/Ketan090/OpenBrowser
 
@@ -145,9 +145,9 @@ app/build/outputs/apk/debug/app-debug.apk
 app/build/outputs/apk/release/app-release.apk
 ```
 
-A signed, tested build is checked in at `releases/Openbrowser-1.1.0-release.apk`.
+A signed, tested build is checked in at `releases/Openbrowser-1.1.1-release.apk`.
 The same APK is copied to the repository root as
-`Openbrowser-1.1.0-release.apk` for quick sideloading.
+`Openbrowser-1.1.1-release.apk` for quick sideloading.
 
 ### Signing
 
@@ -253,7 +253,7 @@ these numbers are not TV numbers.
 | Metric | Result |
 | --- | --- |
 | Debug APK size | 2.55 MB |
-| Release APK size | 423 KB (433,066 bytes) |
+| Release APK size | 424 KB (433,986 bytes) |
 | Cold start, home screen | 1.27 s median (1.22–1.38 s) |
 | Home screen memory (PSS) | 28.3 MB |
 | Browser with one page (PSS) | 70.9 MB |
