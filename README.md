@@ -15,8 +15,8 @@ SQLite and DownloadManager — no Electron, no bundled Chromium, no telemetry.
 
 Most TV browsers are either phone browsers stretched onto a television or
 locked-down portals. Openbrowser is a real browser with a TV-first interface:
-large focus targets, spatial D-pad navigation inside web pages, a built-in
-device keyboard, and a memory policy designed for 2 GB TV boxes.
+large focus targets, spatial D-pad navigation inside web pages, the TV's own
+keyboard, and a memory policy designed for 2 GB TV boxes.
 
 Target devices include low-cost Android TV platforms such as the Realtek
 RTD2875 (2 GB RAM, 4× Cortex-A55) and RTD2851 (2 GB RAM, Mali-G31 MP2), as well
@@ -258,12 +258,9 @@ these numbers are not TV numbers.
 | Home screen memory (PSS) | 28.3 MB |
 | Browser with one page (PSS) | 70.9 MB |
 
-Method: `adb shell am start -W` (three force-stopped runs, median), and
+Method: `adb shell am start -W` (three force-stopped runs, median) and
 `adb shell dumpsys meminfo` on the signed release build. The debug APK is
 larger because it is unminified and carries debug metadata.
-
-Method: `adb shell am start -W`, `adb shell dumpsys meminfo`, and
-`adb shell dumpsys gfxinfo` on a release build, three runs, median reported.
 
 ## Testing
 
