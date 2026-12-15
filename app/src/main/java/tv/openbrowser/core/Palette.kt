@@ -109,4 +109,36 @@ object Palettes {
         ThemeMode.AURORA -> aurora
         ThemeMode.AMOLED -> amoled
     }
+
+    /** Accent pairs: 0 keeps the theme, 1..5 replace the gradient accents. */
+    private val ACCENTS = arrayOf(
+        null,
+        intArrayOf(Color.rgb(47, 107, 255), Color.rgb(56, 189, 248)),
+        intArrayOf(Color.rgb(13, 148, 136), Color.rgb(34, 211, 238)),
+        intArrayOf(Color.rgb(224, 68, 124), Color.rgb(244, 114, 182)),
+        intArrayOf(Color.rgb(217, 119, 6), Color.rgb(245, 158, 11)),
+        intArrayOf(Color.rgb(22, 163, 74), Color.rgb(74, 222, 128))
+    )
+
+    fun accent(index: Int): IntArray? = ACCENTS[index.coerceIn(0, ACCENTS.size - 1)]
+
+    /** Wallpaper tints keep the base theme legible by nudging the background hues. */
+    private val WALLPAPERS = arrayOf(
+        null,
+        intArrayOf(Color.rgb(253, 242, 248), Color.rgb(224, 242, 254)),
+        intArrayOf(Color.rgb(236, 253, 245), Color.rgb(224, 247, 250)),
+        intArrayOf(Color.rgb(245, 243, 255), Color.rgb(237, 233, 254)),
+        intArrayOf(Color.rgb(255, 251, 235), Color.rgb(254, 243, 199))
+    )
+
+    fun wallpaper(index: Int): IntArray? = WALLPAPERS[index.coerceIn(0, WALLPAPERS.size - 1)]
+
+    fun tint(color: Int, toward: Int, amount: Float): Int {
+        val a = amount.coerceIn(0f, 1f)
+        return Color.rgb(
+            (Color.red(color) * (1 - a) + Color.red(toward) * a).toInt(),
+            (Color.green(color) * (1 - a) + Color.green(toward) * a).toInt(),
+            (Color.blue(color) * (1 - a) + Color.blue(toward) * a).toInt()
+        )
+    }
 }

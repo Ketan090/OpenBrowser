@@ -61,6 +61,7 @@ import org.json.JSONObject
 import tv.openbrowser.OpenBrowserApp
 import tv.openbrowser.R
 import tv.openbrowser.core.AppSettings
+import tv.openbrowser.core.SiteSettings
 import tv.openbrowser.core.ThemeMode
 import tv.openbrowser.core.Urls
 import tv.openbrowser.data.BookmarkRepository
@@ -156,6 +157,8 @@ class BrowserActivity : BaseActivity() {
     private var pointerY = 0f
     private var headerPeek = false
     private var chromeHidden = false
+    /** True while the current page is showing the injected reader layout. */
+    private var readerOpen = false
     private var appliedHideHeaders = false
     private lateinit var pointerView: ImageView
 
@@ -388,6 +391,7 @@ class BrowserActivity : BaseActivity() {
 
     private fun selectTab(tab: Tab) {
         if (!tabs.contains(tab)) return
+        readerOpen = false
         val previous = activeTab
         activeTab = tab
         tab.lastUsed = System.currentTimeMillis()
@@ -560,6 +564,7 @@ class BrowserActivity : BaseActivity() {
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         settings.textZoom = zoom
         settings.userAgentString = userAgent(desktopMode)
+        applySiteOverrides(wv, tab.url)
         settings.setGeolocationEnabled(!incognito)
         if (Build.VERSION.SDK_INT >= 26) {
             settings.safeBrowsingEnabled = true
@@ -913,6 +918,8 @@ class BrowserActivity : BaseActivity() {
         }
 
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+            readerOpen = false
+            applySiteOverrides(view, url)
             if (url != null) {
                 if (tab.startPage && (url == START_BASE || url.startsWith(START_BASE))) {
                     tab.url = null
@@ -1435,11 +1442,18 @@ class BrowserActivity : BaseActivity() {
         items.add(MenuItem(getString(R.string.zoom_in)) { changeZoom(10) })
         items.add(MenuItem(getString(R.string.zoom_out)) { changeZoom(-10) })
         items.add(MenuItem(getString(R.string.find_in_page)) { startFind() })
+        items.add(MenuItem(
+            if (readerOpen) getString(R.string.reader_exit)
+            else getString(R.string.reader_mode)
+        ) { toggleReader() })
         items.add(MenuItem(getString(R.string.share)) { sharePage() })
         items.add(MenuItem(getString(R.string.copy_link)) { copyUrl() })
         if (url != null) {
             items.add(MenuItem(getString(R.string.open_in_new_tab)) { newTab(url, select = true) })
             items.add(MenuItem(getString(R.string.open_in_app)) { openInAnotherApp(url) })
+            if (url.startsWith("http://") || url.startsWith("https://")) {
+                items.add(MenuItem(getString(R.string.site_settings)) { showSiteSettings() })
+            }
         }
         items.add(MenuItem(getString(R.string.page_info)) { showPageInfo() })
         items.add(MenuItem(getString(R.string.incognito_title)) { openIncognito() })
@@ -1806,6 +1820,88 @@ class BrowserActivity : BaseActivity() {
         )
     }
 
+    private fun showSiteSettings() {
+        val tab = activeTab ?: return
+        val url = tab.url ?: return
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return
+        val host = Urls.host(url)
+        val desktopOn = SiteSettings.desktop(host) ?: desktopMode
+        val zoomNow = SiteSettings.zoom(host) ?: zoom
+        Dialogs.singleChoice(
+            this,
+            getString(R.string.site_settings_title, host),
+            listOf(
+                getString(if (desktopOn) R.string.site_desktop_on else R.string.site_desktop_off),
+                getString(R.string.site_zoom_value, zoomNow),
+                getString(R.string.site_reset)
+            ),
+            0
+        ) { index ->
+            when (index) {
+                0 -> {
+                    SiteSettings.setDesktop(host, !desktopOn)
+                    applySiteOverridesAndReload(tab, host)
+                }
+                1 -> chooseSiteZoom(tab, host)
+                2 -> {
+                    SiteSettings.clear(host)
+                    applySiteOverridesAndReload(tab, host)
+                }
+            }
+        }
+    }
+
+    private fun chooseSiteZoom(tab: Tab, host: String) {
+        val levels = listOf(75, 90, 100, 110, 125, 150, 175, 200)
+        val current = SiteSettings.zoom(host)
+        val labels = mutableListOf(getString(R.string.site_zoom_default))
+        labels.addAll(levels.map { getString(R.string.zoom_value, it) })
+        val checked = if (current == null) 0 else (levels.indexOf(current) + 1).coerceAtLeast(0)
+        Dialogs.singleChoice(
+            this,
+            getString(R.string.site_settings_title, host),
+            labels,
+            checked
+        ) { index ->
+            if (index == 0) SiteSettings.clearZoom(host) else SiteSettings.setZoom(host, levels[index - 1])
+            applySiteOverridesAndReload(tab, host)
+        }
+    }
+
+    private fun applySiteOverridesAndReload(tab: Tab, host: String) {
+        val wv = tab.webView ?: return
+        applySiteOverrides(wv, tab.url)
+        wv.reload()
+        toast(getString(R.string.settings_saved))
+    }
+
+    private fun applySiteOverrides(wv: WebView, url: String?) {
+        if (url == null || (!url.startsWith("http://") && !url.startsWith("https://"))) return
+        val host = Urls.host(url)
+        wv.settings.userAgentString = userAgent(SiteSettings.desktop(host) ?: desktopMode)
+        wv.settings.textZoom = SiteSettings.zoom(host) ?: zoom
+    }
+
+    private fun toggleReader() {        val wv = activeTab?.webView ?: return
+        if (readerOpen) {
+            wv.evaluateJavascript("window.__obReaderClose&&window.__obReaderClose()", null)
+            readerOpen = false
+            return
+        }
+        if (activeTab?.startPage == true) {
+            toast(getString(R.string.reader_unavailable))
+            return
+        }
+        val dark = AppSettings.theme.dark
+        wv.evaluateJavascript("window.__obReader&&window.__obReader($dark)") { result ->
+            if (result == "false" || result == "null") {
+                toast(getString(R.string.reader_unavailable))
+            } else {
+                readerOpen = true
+            }
+        }
+    }
+
     private fun sharePage() {
         val url = activeTab?.url ?: return
         val intent = Intent(Intent.ACTION_SEND).apply {
@@ -2129,6 +2225,10 @@ class BrowserActivity : BaseActivity() {
 
     // --------------------------------------------------------- page bridge
 
+    fun onReaderState(tabId: Long, open: Boolean) {
+        if (activeTab?.id == tabId) readerOpen = open
+    }
+
     fun onPageReachedTop(tabId: Long) {
         if (activeTab?.id != tabId || overlay != null || videoFullscreen) return
         if (chromeHidden) {
@@ -2270,6 +2370,11 @@ class BrowserActivity : BaseActivity() {
         }
         if (keyboard.isShowing) {
             keyboard.hide()
+            return
+        }
+        if (readerOpen) {
+            activeTab?.webView?.evaluateJavascript("window.__obReaderClose&&window.__obReaderClose()", null)
+            readerOpen = false
             return
         }
         if (pointerMode) {

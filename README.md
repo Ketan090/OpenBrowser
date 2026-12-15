@@ -5,7 +5,7 @@ A lightweight, open-source web browser for Android TV and Google TV, built for
 SQLite and DownloadManager — no Electron, no bundled Chromium, no telemetry.
 
 **Author:** Ketan Kishor Mahajan
-**Version:** 1.1.1
+**Version:** 1.2.0
 **License:** GPL-3.0-or-later
 **Repository:** https://github.com/Ketan090/OpenBrowser
 
@@ -34,7 +34,18 @@ All captures are from the signed release build, driven only with a remote
 
 | Menu | Settings, Display | Mouse pointer |
 | --- | --- | --- |
-| ![Menu](docs/screenshots/menu-light.png) | ![Settings light](docs/screenshots/settings-light.png) | ![Pointer](docs/screenshots/pointer.png) |
+| ![Menu](docs/screenshots/menu-light.png) | ![Settings light](docs/screenshots/settings-display.png) | ![Pointer](docs/screenshots/pointer.png) |
+
+## What's new in 1.2.0
+
+- **Accent colours and wallpapers** under Settings › Display, layered over any
+  theme and applied to the whole app immediately.
+- **Custom search engine**: pick *Custom* and enter any query URL containing
+  `%s` (for example `https://example.com/search?q=%s`).
+- **Per-site settings**: from the browser menu, override desktop mode and text
+  zoom for the current host, or reset it to the app defaults.
+- **Reader mode** (experimental): extracts an article into a calm column with a
+  large typeface; exit with Back or the menu.
 
 ## Features
 
@@ -55,6 +66,10 @@ All captures are from the signed release build, driven only with a remote
   and title and reload when selected.
 - Desktop / mobile user-agent toggle, text zoom, find in page, share, copy
   link, page info and open in new tab.
+- Per-site overrides: desktop mode and zoom can be set for one host without
+  changing the rest; *Site settings* in the menu, plus a one-tap reset.
+- Reader mode (experimental) turns an article into a single readable column;
+  Back or the menu returns the page to normal.
 - Popup handling with a block-by-default policy for non-user-initiated popups.
 - Site permission prompts for camera, microphone and location; file chooser
   support for uploads.
@@ -89,9 +104,10 @@ All captures are from the signed release build, driven only with a remote
 - Only downloads started by Openbrowser are listed.
 
 ### Settings
-- Search engine (Google, DuckDuckGo, Bing, Brave, Startpage), homepage, theme
-  (Midnight, Aurora, AMOLED), desktop mode, default zoom.
-- Display: full screen and website header hiding.
+- Search engine (Google, DuckDuckGo, Bing, Brave, Startpage, or a custom query
+  URL containing `%s`), homepage, theme (Light, Midnight, Aurora, AMOLED),
+  desktop mode, default zoom.
+- Display: accent colour, wallpaper, full screen and website header hiding.
 - Tracker blocking, HTTPS-first, popup blocking, history saving, voice search.
 - Text fields open the TV's own keyboard app; Openbrowser does not draw one.
 - Clear browsing data, downloads, about, licenses and source link.
@@ -145,9 +161,7 @@ app/build/outputs/apk/debug/app-debug.apk
 app/build/outputs/apk/release/app-release.apk
 ```
 
-A signed, tested build is checked in at `releases/Openbrowser-1.1.1-release.apk`.
-The same APK is copied to the repository root as
-`Openbrowser-1.1.1-release.apk` for quick sideloading.
+A signed, tested build is checked in at `releases/Openbrowser-1.2.0-release.apk`.
 
 ### Signing
 
@@ -216,7 +230,7 @@ development.
 
 ```
 app/src/main/java/tv/openbrowser/
-  core/        AppSettings, Url parsing, palettes
+  core/        AppSettings, SiteSettings, Url parsing, palettes
   data/        SQLite helpers, bookmark/history/shortcut repositories, favicons
   downloads/   DownloadManager repository and store
   home/        Home screen, favourites, recents
@@ -252,8 +266,8 @@ these numbers are not TV numbers.
 
 | Metric | Result |
 | --- | --- |
-| Debug APK size | 2.55 MB |
-| Release APK size | 424 KB (433,986 bytes) |
+| Debug APK size | 2.58 MB (2,580,698 bytes) |
+| Release APK size | 431 KB (441,696 bytes) |
 | Cold start, home screen | 1.27 s median (1.22–1.38 s) |
 | Home screen memory (PSS) | 28.3 MB |
 | Browser with one page (PSS) | 70.9 MB |
@@ -272,6 +286,11 @@ larger because it is unminified and carries debug metadata.
   and re-tested: home, real page load, tab strip, menu, theme Light → Midnight
   → Light, the hamburger sidebar, the device keyboard, full screen with header
   reveal, website header hiding and the mouse pointer.
+- 1.2.0 additions were driven the same way: accent Blue and wallpaper Blush
+  applied live; a custom search URL turned a query into
+  `example.com/search?q=reader+test`; per-site desktop mode switched the user
+  agent on `httpbin.org/user-agent` from Mobile to X11, per-site 150 % zoom
+  enlarged the page, and *Reset this site* restored both.
 - Real TV testing is still required on the target Realtek boxes; report issues
   with the device model, WebView version and steps.
 

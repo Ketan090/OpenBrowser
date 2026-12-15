@@ -58,6 +58,8 @@ class SettingsActivity : BaseActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var appliedTheme: ThemeMode = ThemeMode.MIDNIGHT
     private var clearing = false
+    /** True while the keyboard is collecting a custom search URL, not the homepage. */
+    private var typingEngine = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,8 +81,11 @@ class SettingsActivity : BaseActivity() {
         }
 
         keyboard = KeyboardOverlay(this)
-        keyboard.onSubmit = ::onHomepageTyped
-        keyboard.onDismiss = { firstRow.requestFocus() }
+        keyboard.onSubmit = ::onKeyboardValue
+        keyboard.onDismiss = {
+            typingEngine = false
+            firstRow.requestFocus()
+        }
 
         buildRows()
         window.decorView.post {
@@ -163,6 +168,22 @@ class SettingsActivity : BaseActivity() {
         ) { AppSettings.voiceSearch = it }
 
         addSection(R.string.settings_display)
+
+        addRow(
+            title = getString(R.string.setting_accent),
+            subtitle = null,
+            value = accentLabel(),
+            chevron = true,
+            tag = TAG_ACCENT
+        ) { chooseAccent() }
+
+        addRow(
+            title = getString(R.string.setting_wallpaper),
+            subtitle = null,
+            value = wallpaperLabel(),
+            chevron = true,
+            tag = TAG_WALLPAPER
+        ) { chooseWallpaper() }
 
         addToggle(
             title = getString(R.string.setting_fullscreen),
@@ -467,11 +488,34 @@ class SettingsActivity : BaseActivity() {
             engines.map { it.label },
             engines.indexOf(AppSettings.searchEngine)
         ) { index ->
-            AppSettings.searchEngine = engines[index]
-            setValue(TAG_ENGINE, engines[index].label)
-            toast(getString(R.string.settings_saved))
+            val engine = engines[index]
+            if (engine == SearchEngine.CUSTOM) {
+                typingEngine = true
+                keyboard.show(
+                    AppSettings.customSearchUrl,
+                    getString(R.string.custom_search_title),
+                    getString(R.string.save)
+                )
+            } else {
+                AppSettings.searchEngine = engine
+                setValue(TAG_ENGINE, engine.label)
+                toast(getString(R.string.settings_saved))
+            }
         }
     }
+
+    private fun onEngineTyped(value: String) {
+        val url = value.trim()
+        if (!url.contains("%s") || !Urls.looksLikeAddress(url.substringBefore("%s"))) {
+            toast(getString(R.string.search_url_invalid))
+            return
+        }
+        AppSettings.customSearchUrl = url
+        AppSettings.searchEngine = SearchEngine.CUSTOM
+        setValue(TAG_ENGINE, SearchEngine.CUSTOM.label)
+        toast(getString(R.string.settings_saved))
+    }
+
 
     private fun chooseHomepage() {
         Dialogs.options(
@@ -493,6 +537,15 @@ class SettingsActivity : BaseActivity() {
         }
     }
 
+    private fun onKeyboardValue(value: String) {
+        if (typingEngine) {
+            typingEngine = false
+            onEngineTyped(value)
+        } else {
+            onHomepageTyped(value)
+        }
+    }
+
     private fun onHomepageTyped(value: String) {
         if (!Urls.looksLikeAddress(value)) {
             toast(getString(R.string.homepage_invalid))
@@ -502,6 +555,66 @@ class SettingsActivity : BaseActivity() {
         AppSettings.homepage = url
         setValue(TAG_HOMEPAGE, homepageLabel())
         toast(getString(R.string.settings_saved))
+    }
+
+    private fun accentLabel(): String = listOf(
+        getString(R.string.accent_theme),
+        getString(R.string.accent_blue),
+        getString(R.string.accent_teal),
+        getString(R.string.accent_rose),
+        getString(R.string.accent_amber),
+        getString(R.string.accent_green)
+    )[AppSettings.accentIndex]
+
+    private fun wallpaperLabel(): String = listOf(
+        getString(R.string.wallpaper_none),
+        getString(R.string.wallpaper_blush),
+        getString(R.string.wallpaper_mint),
+        getString(R.string.wallpaper_lavender),
+        getString(R.string.wallpaper_sand)
+    )[AppSettings.wallpaperIndex]
+
+    private fun chooseAccent() {
+        val labels = listOf(
+            getString(R.string.accent_theme),
+            getString(R.string.accent_blue),
+            getString(R.string.accent_teal),
+            getString(R.string.accent_rose),
+            getString(R.string.accent_amber),
+            getString(R.string.accent_green)
+        )
+        Dialogs.singleChoice(
+            this,
+            getString(R.string.setting_accent),
+            labels,
+            AppSettings.accentIndex
+        ) { index ->
+            if (index != AppSettings.accentIndex) {
+                AppSettings.accentIndex = index
+                recreate()
+            }
+        }
+    }
+
+    private fun chooseWallpaper() {
+        val labels = listOf(
+            getString(R.string.wallpaper_none),
+            getString(R.string.wallpaper_blush),
+            getString(R.string.wallpaper_mint),
+            getString(R.string.wallpaper_lavender),
+            getString(R.string.wallpaper_sand)
+        )
+        Dialogs.singleChoice(
+            this,
+            getString(R.string.setting_wallpaper),
+            labels,
+            AppSettings.wallpaperIndex
+        ) { index ->
+            if (index != AppSettings.wallpaperIndex) {
+                AppSettings.wallpaperIndex = index
+                recreate()
+            }
+        }
     }
 
     private fun chooseTheme() {
@@ -632,6 +745,8 @@ class SettingsActivity : BaseActivity() {
         private const val TAG_ENGINE = "row_engine"
         private const val TAG_HOMEPAGE = "row_homepage"
         private const val TAG_THEME = "row_theme"
+    private const val TAG_ACCENT = "row_accent"
+    private const val TAG_WALLPAPER = "row_wallpaper"
         private const val TAG_DESKTOP = "row_desktop"
         private const val TAG_ZOOM = "row_zoom"
         private const val TAG_VOICE = "row_voice"

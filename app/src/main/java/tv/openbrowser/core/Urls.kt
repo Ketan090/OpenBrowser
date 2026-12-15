@@ -8,10 +8,14 @@ enum class SearchEngine(val key: String, val label: String, val queryUrl: String
     DUCKDUCKGO("duckduckgo", "DuckDuckGo", "https://duckduckgo.com/?q=%s"),
     BING("bing", "Bing", "https://www.bing.com/search?q=%s"),
     BRAVE("brave", "Brave Search", "https://search.brave.com/search?q=%s"),
-    STARTPAGE("startpage", "Startpage", "https://www.startpage.com/sp/search?query=%s");
+    STARTPAGE("startpage", "Startpage", "https://www.startpage.com/sp/search?query=%s"),
+    CUSTOM("custom", "Custom", "");
 
-    fun searchUrl(query: String): String =
-        queryUrl.replace("%s", URLEncoder.encode(query, "UTF-8"))
+    fun searchUrl(query: String): String {
+        val template = if (this == CUSTOM) AppSettings.customSearchUrl else queryUrl
+        val safe = template.takeIf { it.contains("%s") } ?: GOOGLE.queryUrl
+        return safe.replace("%s", URLEncoder.encode(query, "UTF-8"))
+    }
 
     companion object {
         fun fromKey(key: String?): SearchEngine =

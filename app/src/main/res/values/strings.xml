@@ -114,6 +114,8 @@
     <string name="reopen">Reopen</string>
     <string name="share">Share</string>
     <string name="find_in_page">Find in page</string>
+    <string name="reader_mode">Reader mode</string>    <string name="reader_exit">Exit reader mode</string>
+    <string name="reader_unavailable">No readable article found on this page</string>
     <string name="find_results">%1$d of %2$d matches</string>
     <string name="find_no_matches">No matches on this page</string>
     <string name="video_controls">Video controls</string>
@@ -162,6 +164,28 @@
     <string name="setting_search_engine">Search engine</string>
     <string name="setting_homepage">Homepage</string>
     <string name="setting_theme">Theme</string>
+    <string name="setting_accent">Accent color</string>
+    <string name="setting_wallpaper">Wallpaper</string>
+    <string name="accent_theme">Theme default</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_teal">Teal</string>
+    <string name="accent_rose">Rose</string>
+    <string name="accent_amber">Amber</string>
+    <string name="accent_green">Green</string>
+    <string name="wallpaper_none">None</string>
+    <string name="wallpaper_blush">Blush</string>
+    <string name="wallpaper_mint">Mint</string>
+    <string name="wallpaper_lavender">Lavender</string>
+    <string name="wallpaper_sand">Sand</string>
+    <string name="custom_search_title">Custom search URL</string>
+    <string name="search_url_invalid">Enter a full URL containing %s where the query goes</string>
+    <string name="site_settings">Site settings</string>
+    <string name="site_settings_title">Site settings · %1$s</string>
+    <string name="site_desktop_on">Desktop site: On</string>
+    <string name="site_desktop_off">Desktop site: Off</string>
+    <string name="site_zoom_value">Zoom: %1$d%%</string>
+    <string name="site_zoom_default">Use the app default</string>
+    <string name="site_reset">Reset this site</string>
     <string name="setting_desktop_mode">Desktop site by default</string>
     <string name="setting_zoom">Default zoom</string>
     <string name="setting_voice">Voice search</string>

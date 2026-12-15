@@ -29,6 +29,11 @@ class JsBridge internal constructor(
     }
 
     @JavascriptInterface
+    fun readerState(open: Boolean) {
+        activity.runOnUiThread { activity.onReaderState(tabId, open) }
+    }
+
+    @JavascriptInterface
     fun videoPlaying() {
         activity.runOnUiThread { activity.onInlineVideoPlaying(tabId) }
     }

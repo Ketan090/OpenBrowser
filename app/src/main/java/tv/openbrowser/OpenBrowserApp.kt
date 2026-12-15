@@ -5,6 +5,7 @@ import android.webkit.WebView
 import tv.openbrowser.core.AppSettings
 import tv.openbrowser.core.Palette
 import tv.openbrowser.core.Palettes
+import tv.openbrowser.core.SiteSettings
 
 /**
  * Deliberately tiny application class. Nothing heavy is initialised at startup:
@@ -17,6 +18,7 @@ class OpenBrowserApp : Application() {
         super.onCreate()
         instance = this
         AppSettings.init(this)
+        SiteSettings.init(this)
         if (BuildConfig.DEBUG) {
             WebView.setWebContentsDebuggingEnabled(true)
         }
@@ -27,6 +29,23 @@ class OpenBrowserApp : Application() {
             private set
 
         val palette: Palette
-            get() = Palettes.of(AppSettings.theme)
+            get() {
+                val base = Palettes.of(AppSettings.theme)
+                val accent = Palettes.accent(AppSettings.accentIndex)
+                val wallpaper = Palettes.wallpaper(AppSettings.wallpaperIndex)
+                var result = base
+                if (accent != null) {
+                    result = result.copy(accent = accent[0], accent2 = accent[1])
+                }
+                if (wallpaper != null) {
+                    result = result.copy(
+                        bgTop = Palettes.tint(result.bgTop, wallpaper[0], 0.20f),
+                        bgBottom = Palettes.tint(result.bgBottom, wallpaper[1], 0.20f),
+                        glowViolet = Palettes.tint(result.bgTop, wallpaper[0], 0.30f),
+                        glowBlue = Palettes.tint(result.bgBottom, wallpaper[1], 0.30f)
+                    )
+                }
+                return result
+            }
     }
 }

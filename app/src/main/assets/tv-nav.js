@@ -453,5 +453,172 @@
         }
     }, { passive: true });
 
+    // ------------------------------------------------------------- reader mode
+    // A local, dependency-free readability pass: pick the densest article
+    // container, strip site chrome, and lay the text out in a calm column that
+    // the existing D-pad navigation can scroll and link-walk.
+    var readerNode = null;
+    var readerOriginalTitle = null;
+
+    function stripNode(root) {
+        var junk = root.querySelectorAll(
+            'script,style,noscript,iframe,form,button,input,select,textarea,nav,header,footer,aside,' +
+            'svg,video,audio,canvas,object,embed,[aria-hidden="true"],[role="navigation"],[role="banner"],' +
+            '[role="complementary"],.ad,.ads,.advert,.advertisement,.share,.sharing,.social,.comments,' +
+            '#comments,.newsletter,.subscribe,.related,.promo,.cookie,.breadcrumb'
+        );
+        for (var i = junk.length - 1; i >= 0; i--) {
+            var n = junk[i];
+            if (n.parentNode) n.parentNode.removeChild(n);
+        }
+        var imgs = root.querySelectorAll('img');
+        for (var j = 0; j < imgs.length; j++) {
+            var im = imgs[j];
+            var lazy = im.getAttribute('data-src') || im.getAttribute('data-lazy-src') || im.getAttribute('data-original');
+            if (lazy) im.setAttribute('src', lazy);
+            im.removeAttribute('srcset');
+            im.removeAttribute('sizes');
+            im.removeAttribute('loading');
+            im.setAttribute('referrerpolicy', 'no-referrer');
+        }
+    }
+
+    function textWeight(el) {
+        if (!el) return 0;
+        var t = (el.innerText || el.textContent || '');
+        var as = el.getElementsByTagName('a');
+        var links = 0;
+        for (var i = 0; i < as.length; i++) links += (as[i].innerText || '').length;
+        return t.length - links * 1.5;
+    }
+
+    function pickArticle() {
+        var best = null, bestScore = 0;
+        var list = document.querySelectorAll(
+            'article,main,[role="main"],.post,.entry-content,.article-body,.article,.post-content,#content'
+        );
+        for (var i = 0; i < list.length; i++) {
+            var s = textWeight(list[i]);
+            if (s > bestScore) { bestScore = s; best = list[i]; }
+        }
+        return (!best || bestScore < 500) ? document.body : best;
+    }
+
+    function readerCss(dark) {
+        var bg = dark ? '#0e1016' : '#fbfbfd';
+        var fg = dark ? '#e8eaf2' : '#16181d';
+        var dim = dark ? '#a3a8b8' : '#5b6070';
+        var line = dark ? '#252a36' : '#e6e7ee';
+        var acc = dark ? '#9d92ff' : '#5b4bd6';
+        return '' +
+            'html{background:' + bg + ' !important;}' +
+            'body.ob-reader-mode{background:' + bg + ' !important;color:' + fg + ' !important;}' +
+            'body.ob-reader-mode>*:not(#ob-reader){display:none !important;}' +
+            '#ob-reader{position:relative;max-width:720px;margin:0 auto;padding:56px 28px 120px;' +
+            'font-family:Georgia,"Noto Serif",serif;font-size:21px;line-height:1.75;color:' + fg + ';' +
+            'background:' + bg + ';}' +
+            '#ob-reader *{max-width:100%;box-sizing:border-box;}' +
+            '#ob-reader .ob-reader-top{font-family:-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;' +
+            'letter-spacing:.14em;text-transform:uppercase;color:' + dim + ';margin-bottom:18px;display:flex;' +
+            'justify-content:space-between;align-items:center;gap:16px;}' +
+            '#ob-reader h1,#ob-reader h2,#ob-reader h3,#ob-reader h4{font-family:-apple-system,"Segoe UI",Roboto,sans-serif;' +
+            'line-height:1.25;margin:1.5em 0 .55em;color:' + fg + ';}' +
+            '#ob-reader h1{font-size:2.05em;letter-spacing:-.01em;margin-top:.35em;}' +
+            '#ob-reader h2{font-size:1.45em;}' +
+            '#ob-reader h3{font-size:1.18em;}' +
+            '#ob-reader p{margin:0 0 1.15em;}' +
+            '#ob-reader a{color:' + acc + ';text-decoration:underline;text-underline-offset:3px;}' +
+            '#ob-reader img,#ob-reader video{display:block;height:auto;margin:1.6em auto;border-radius:14px;}' +
+            '#ob-reader figure{margin:1.6em 0;}' +
+            '#ob-reader figcaption{font-family:sans-serif;font-size:.78em;color:' + dim + ';text-align:center;}' +
+            '#ob-reader blockquote{margin:1.4em 0;padding:.2em 0 .2em 1.1em;border-left:3px solid ' + line + ';color:' + dim + ';}' +
+            '#ob-reader pre,#ob-reader code{font-family:ui-monospace,Consolas,monospace;font-size:.86em;}' +
+            '#ob-reader pre{padding:16px;border-radius:12px;background:' + (dark ? '#171b25' : '#f1f2f8') + ';overflow:auto;}' +
+            '#ob-reader hr{border:0;border-top:1px solid ' + line + ';margin:2.4em 0;}' +
+            '#ob-reader table{width:100%;border-collapse:collapse;font-size:.85em;}' +
+            '#ob-reader td,#ob-reader th{border-bottom:1px solid ' + line + ';padding:8px;text-align:left;}' +
+            '#ob-reader .ob-reader-close{position:fixed;top:22px;right:22px;z-index:2147483647;' +
+            'font-family:-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;font-weight:600;color:#fff;' +
+            'background:#6d5efc;border:0;border-radius:999px;padding:12px 22px;cursor:pointer;' +
+            'box-shadow:0 8px 24px rgba(20,18,60,.28);}' +
+            '#ob-reader .ob-reader-close:focus{outline:3px solid #a99dff;outline-offset:3px;}';
+    }
+
+    function closeReader(notify) {
+        if (!readerNode) return;
+        try {
+            document.body.classList.remove('ob-reader-mode');
+            if (readerNode.parentNode) readerNode.parentNode.removeChild(readerNode);
+            var st = document.getElementById('ob-reader-style');
+            if (st && st.parentNode) st.parentNode.removeChild(st);
+            if (readerOriginalTitle !== null) document.title = readerOriginalTitle;
+        } catch (e) { }
+        readerNode = null;
+        readerOriginalTitle = null;
+        if (notify !== false && window.OpenBrowser && window.OpenBrowser.readerState) {
+            try { window.OpenBrowser.readerState(false); } catch (e) { }
+        }
+    }
+
+    window.__obReaderClose = function () { closeReader(true); };
+
+    window.__obReader = function (dark) {
+        if (readerNode) { closeReader(true); return false; }
+        var source = pickArticle();
+        if (!source) return false;
+        var clone;
+        try {
+            clone = source.cloneNode(true);
+            stripNode(clone);
+        } catch (e) { return false; }
+        var text = (clone.innerText || clone.textContent || '').trim();
+        if (text.length < 220) return false;
+
+        var overlay = document.createElement('div');
+        overlay.id = 'ob-reader';
+        var top = document.createElement('div');
+        top.className = 'ob-reader-top';
+        var brand = document.createElement('span');
+        brand.textContent = 'Reader · Openbrowser';
+        var exit = document.createElement('button');
+        exit.className = 'ob-reader-close';
+        exit.type = 'button';
+        exit.textContent = 'Exit reader';
+        exit.addEventListener('click', function (e) { e.preventDefault(); closeReader(true); });
+        top.appendChild(brand);
+        top.appendChild(exit);
+        overlay.appendChild(top);
+
+        var heading = clone.querySelector('h1');
+        if (heading) {
+            overlay.appendChild(heading);
+        } else {
+            var h1 = document.createElement('h1');
+            h1.textContent = document.title || '';
+            overlay.appendChild(h1);
+        }
+        while (clone.firstChild) {
+            var child = clone.firstChild;
+            clone.removeChild(child);
+            if (child.nodeType === 1 && /^H1$/i.test(child.tagName)) continue;
+            overlay.appendChild(child);
+        }
+
+        var style = document.createElement('style');
+        style.id = 'ob-reader-style';
+        style.textContent = readerCss(!!dark);
+
+        readerOriginalTitle = document.title;
+        document.body.appendChild(style);
+        document.body.appendChild(overlay);
+        document.body.classList.add('ob-reader-mode');
+        readerNode = overlay;
+        try { window.scrollTo(0, 0); } catch (e) { }
+        if (window.OpenBrowser && window.OpenBrowser.readerState) {
+            try { window.OpenBrowser.readerState(true); } catch (e) { }
+        }
+        return true;
+    };
+
     installStyle();
 })();

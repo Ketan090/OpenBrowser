@@ -25,6 +25,21 @@ object AppSettings {
         get() = SearchEngine.fromKey(p().getString("search_engine", null))
         set(value) = p().edit { putString("search_engine", value.key) }
 
+    /** Template for SearchEngine.CUSTOM; %s is replaced with the escaped query. */
+    var customSearchUrl: String
+        get() = p().getString("custom_search_url", "") ?: ""
+        set(value) = p().edit { putString("custom_search_url", value) }
+
+    /** 0 keeps the theme accent, 1..5 select an explicit accent pair. */
+    var accentIndex: Int
+        get() = p().getInt("accent_index", 0).coerceIn(0, 5)
+        set(value) = p().edit { putInt("accent_index", value.coerceIn(0, 5)) }
+
+    /** 0..4 select a home/browser background tint. */
+    var wallpaperIndex: Int
+        get() = p().getInt("wallpaper_index", 0).coerceIn(0, 4)
+        set(value) = p().edit { putInt("wallpaper_index", value.coerceIn(0, 4)) }
+
     /** Empty string means the built-in start page. */
     var homepage: String
         get() = p().getString("homepage", "") ?: ""
